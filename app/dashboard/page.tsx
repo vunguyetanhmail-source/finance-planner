@@ -1,9 +1,9 @@
+import UserMenu from "../auth/user-menu";
 import Link from "next/link";
 import { connection } from "next/server";
-import { notFound } from "next/navigation";
 
 import { getDashboardSummary } from "../../lib/dashboard";
-import { prisma } from "../../lib/prisma";
+import { requireUser } from "../../lib/dal";
 
 const moneyFormatter = new Intl.NumberFormat("vi-VN", {
   style: "currency",
@@ -12,20 +12,8 @@ const moneyFormatter = new Intl.NumberFormat("vi-VN", {
 });
 
 export default async function DashboardPage() {
-  if (process.env.NODE_ENV !== "development") {
-    notFound();
-  }
-
   await connection();
-
-  const user = await prisma.user.findUnique({
-    where: { email: "demo@finance-planner.example" },
-    select: { id: true },
-  });
-
-  if (!user) {
-    return <main className="p-8">Chưa có người dùng demo.</main>;
-  }
+  const user = await requireUser();
 
   const summary = await getDashboardSummary(user.id);
 
@@ -52,6 +40,7 @@ export default async function DashboardPage() {
     <main className="min-h-screen bg-slate-50 px-6 py-10 text-slate-900">
       <div className="mx-auto max-w-5xl space-y-8">
         <header className="space-y-2">
+          <UserMenu name={user.name} />
           <h1 className="text-3xl font-bold">Finance Planner</h1>
           <Link
             href="/transactions"
@@ -60,7 +49,7 @@ export default async function DashboardPage() {
             Xem danh sách giao dịch
           </Link>
           <p className="text-slate-600">
-            Tổng quan tài chính · Dữ liệu demo · Toàn bộ thời gian
+            Tổng quan tài chính · Toàn bộ thời gian
           </p>
         </header>
 

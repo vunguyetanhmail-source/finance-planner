@@ -3,10 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  findUser: vi.fn(), getTransactions: vi.fn(), connection: vi.fn(), notFound: vi.fn(),
+  requireUser: vi.fn(), getTransactions: vi.fn(), connection: vi.fn(), notFound: vi.fn(),
 }));
 
-vi.mock("../../lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUser } } }));
+vi.mock("../../lib/dal", () => ({ requireUser: mocks.requireUser }));
+vi.mock("../auth/user-menu", () => ({ default: () => null }));
 vi.mock("../../lib/transactions", () => ({ getTransactions: mocks.getTransactions }));
 vi.mock("next/server", () => ({ connection: mocks.connection }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
@@ -21,7 +22,7 @@ import TransactionsPage from "./page";
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("NODE_ENV", "development");
-  mocks.findUser.mockResolvedValue({ id: "server-user" });
+  mocks.requireUser.mockResolvedValue({ id: "server-user" });
   mocks.getTransactions.mockResolvedValue([]);
   mocks.notFound.mockImplementation(() => { throw new Error("NOT_FOUND"); });
 });
@@ -68,17 +69,16 @@ describe("transaction page server integration", () => {
     expect(html).toContain('value="FOOD" selected=""');
   });
 
-  it("does not query transactions without a demo owner", async () => {
-    mocks.findUser.mockResolvedValue(null);
-    const html = renderToStaticMarkup(await TransactionsPage({ searchParams: Promise.resolve({}) }));
+  it("rejects unauthenticated page access before reading transactions", async () => {
+    mocks.requireUser.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(TransactionsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/login");
     expect(mocks.getTransactions).not.toHaveBeenCalled();
-    expect(html).toContain("Chưa có người dùng demo.");
   });
 
-  it("blocks production access before reading private data", async () => {
+  it("allows production access with a valid session", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    await expect(TransactionsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("NOT_FOUND");
-    expect(mocks.findUser).not.toHaveBeenCalled();
-    expect(mocks.getTransactions).not.toHaveBeenCalled();
+    await TransactionsPage({ searchParams: Promise.resolve({}) });
+    expect(mocks.requireUser).toHaveBeenCalledOnce();
+    expect(mocks.getTransactions).toHaveBeenCalledWith("server-user", { type: "", category: "", from: "", to: "" });
   });
 });

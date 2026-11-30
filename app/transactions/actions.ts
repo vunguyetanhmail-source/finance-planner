@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { requireUser } from "../../lib/dal";
 import { prisma } from "../../lib/prisma";
 import { parseTransactionFilters, transactionListUrl } from "../../lib/transaction-filters";
 import {
@@ -35,11 +36,7 @@ export async function deleteTransaction(
   _previousState: DeleteTransactionState,
   formData: FormData,
 ): Promise<DeleteTransactionState> {
-  // Temporary FP2 boundary: FP3 replaces demo access with requireUser().
-  if (process.env.NODE_ENV !== "development") {
-    return { status: "error", message: "Chức năng demo chỉ dùng trong development." };
-  }
-
+  const user = await requireUser();
   const parsedId = transactionIdSchema.safeParse(id);
   if (!parsedId.success) {
     return { status: "error", message: "Giao dịch không hợp lệ." };
@@ -58,13 +55,6 @@ export async function deleteTransaction(
   }
 
   try {
-    const user = await prisma.user.findUnique({
-      where: { email: "demo@finance-planner.example" },
-      select: { id: true },
-    });
-    if (!user) {
-      return { status: "error", message: "Chưa có người dùng demo. Hãy chạy seed trước." };
-    }
 
     // The database checks ownership atomically; client userId is never trusted.
     const deleted = await prisma.transaction.deleteMany({
@@ -88,6 +78,7 @@ export async function createTransaction(
   _previousState: TransactionFormState,
   formData: FormData,
 ): Promise<TransactionFormState> {
+  const user = await requireUser();
   const values = readTransactionValues(formData);
   const failedState: TransactionFormState = {
     status: "error",
@@ -97,22 +88,8 @@ export async function createTransaction(
     revision: randomUUID(),
   };
 
-  // Temporary FP2 access: never allow the demo write action in production.
-  // FP3 will replace this guard and demo lookup with requireUser().
-  if (process.env.NODE_ENV !== "development") {
-    return { ...failedState, message: "Chức năng demo chỉ dùng trong development." };
-  }
-
   try {
     // The server chooses the owner. Never read userId from the submitted form.
-    const user = await prisma.user.findUnique({
-      where: { email: "demo@finance-planner.example" },
-      select: { id: true },
-    });
-
-    if (!user) {
-      return { ...failedState, message: "Chưa có người dùng demo. Hãy chạy seed trước." };
-    }
 
     const result = transactionSchema.safeParse(values);
 
@@ -157,6 +134,7 @@ export async function updateTransaction(
   _previousState: TransactionFormState,
   formData: FormData,
 ): Promise<TransactionFormState> {
+  const user = await requireUser();
   const values = readTransactionValues(formData);
   const failedState: TransactionFormState = {
     status: "error",
@@ -166,20 +144,7 @@ export async function updateTransaction(
     revision: randomUUID(),
   };
 
-  // Same temporary FP2 boundary as createTransaction; FP3 uses requireUser().
-  if (process.env.NODE_ENV !== "development") {
-    return { ...failedState, message: "Chức năng demo chỉ dùng trong development." };
-  }
-
   try {
-    const user = await prisma.user.findUnique({
-      where: { email: "demo@finance-planner.example" },
-      select: { id: true },
-    });
-
-    if (!user) {
-      return { ...failedState, message: "Chưa có người dùng demo. Hãy chạy seed trước." };
-    }
 
     const parsedId = transactionIdSchema.safeParse(id);
 

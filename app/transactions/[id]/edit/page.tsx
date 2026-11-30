@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { prisma } from "../../../../lib/prisma";
+import { requireUser } from "../../../../lib/dal";
 import { getTransaction } from "../../../../lib/transactions";
 import { transactionIdSchema } from "../../../../lib/transaction-validation";
 import TransactionForm from "../../transaction-form";
@@ -12,23 +12,11 @@ export default async function EditTransactionPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  if (process.env.NODE_ENV !== "development") {
-    notFound();
-  }
-
   await connection();
+  const user = await requireUser();
   const { id } = await params;
 
   if (!transactionIdSchema.safeParse(id).success) {
-    notFound();
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { email: "demo@finance-planner.example" },
-    select: { id: true },
-  });
-
-  if (!user) {
     notFound();
   }
 
@@ -54,7 +42,7 @@ export default async function EditTransactionPage({
             Về danh sách giao dịch
           </Link>
           <h1 className="text-3xl font-bold">Chỉnh sửa giao dịch</h1>
-          <p className="text-slate-600">Dữ liệu demo · Thay đổi thông tin rồi chọn Lưu thay đổi.</p>
+          <p className="text-slate-600">Thay đổi thông tin rồi chọn Lưu thay đổi.</p>
         </header>
         <TransactionForm
           key={transaction.id}

@@ -1,9 +1,9 @@
+import UserMenu from "../auth/user-menu";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { categoryLabels, typeLabels } from "../../lib/transaction-options";
-import { prisma } from "../../lib/prisma";
+import { requireUser } from "../../lib/dal";
 import { getTransactions } from "../../lib/transactions";
 import { parseTransactionFilters, type TransactionSearchParams } from "../../lib/transaction-filters";
 import DeleteTransaction from "./delete-transaction";
@@ -26,23 +26,14 @@ const dateFormatter = new Intl.DateTimeFormat("vi-VN", {
 export default async function TransactionsPage({
   searchParams,
 }: { searchParams: Promise<TransactionSearchParams> }) {
-  // FP2 uses seeded data locally. FP3 will replace this with session access.
-  if (process.env.NODE_ENV !== "development") {
-    notFound();
-  }
-
   await connection();
+  const user = await requireUser();
 
   const params = await searchParams;
   const filters = parseTransactionFilters(params);
 
-  const user = await prisma.user.findUnique({
-    where: { email: "demo@finance-planner.example" },
-    select: { id: true },
-  });
-
   // Invalid URLs never silently widen the query to all transactions.
-  const transactions = user && filters.success ? await getTransactions(user.id, filters.data) : [];
+  const transactions = filters.success ? await getTransactions(user.id, filters.data) : [];
   const filtering = filters.success && Object.values(filters.data).some(Boolean);
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Ho_Chi_Minh",
@@ -52,6 +43,7 @@ export default async function TransactionsPage({
     <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900 sm:px-6">
       <div className="mx-auto max-w-5xl space-y-8">
         <header className="space-y-3">
+          <UserMenu name={user.name} />
           <Link
             href="/dashboard"
             className="inline-block rounded text-sm font-medium text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -60,11 +52,11 @@ export default async function TransactionsPage({
           </Link>
           <h1 className="text-3xl font-bold">Danh sách giao dịch</h1>
           <p className="text-slate-600">
-            Dữ liệu demo · {filtering ? "Đang áp dụng bộ lọc" : "Danh sách giao dịch"} · Ngày mới nhất trước
+            {filtering ? "Đang áp dụng bộ lọc" : "Danh sách giao dịch"} · Ngày mới nhất trước
           </p>
         </header>
 
-        {user ? <TransactionForm defaultDate={today} /> : null}
+        <TransactionForm defaultDate={today} />
 
         <TransactionFiltersForm key={JSON.stringify(filters.values)} values={filters.values} errors={filters.fieldErrors} />
 
@@ -72,11 +64,7 @@ export default async function TransactionsPage({
           <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">Đã xóa giao dịch.</p>
         ) : null}
 
-        {!user ? (
-          <p className="rounded-xl border border-slate-200 bg-white p-6">
-            Chưa có người dùng demo. Hãy chạy seed trong development rồi tải lại trang.
-          </p>
-        ) : !filters.success ? (
+        {!filters.success ? (
           <p role="alert" className="rounded-xl border border-red-200 bg-white p-6 text-red-700">
             Bộ lọc không hợp lệ. Hãy sửa các ô được đánh dấu hoặc chọn Xóa bộ lọc.
           </p>

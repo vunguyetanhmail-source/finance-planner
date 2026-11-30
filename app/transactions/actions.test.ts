@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeleteTransactionState, TransactionFormState } from "../../lib/transaction-validation";
 
 const mocks = vi.hoisted(() => ({
-  findUser: vi.fn(),
+  requireUser: vi.fn(),
   create: vi.fn(),
   updateMany: vi.fn(),
   deleteMany: vi.fn(),
@@ -13,10 +13,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../lib/prisma", () => ({
   prisma: {
-    user: { findUnique: mocks.findUser },
     transaction: { create: mocks.create, updateMany: mocks.updateMany, deleteMany: mocks.deleteMany },
   },
 }));
+vi.mock("../../lib/dal", () => ({ requireUser: mocks.requireUser }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
@@ -38,7 +38,7 @@ function makeFormData() {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("NODE_ENV", "development");
-  mocks.findUser.mockResolvedValue({ id: "demo-user-id" });
+  mocks.requireUser.mockResolvedValue({ id: "session-user-a" });
   mocks.create.mockResolvedValue({ id: "created-id" });
   mocks.updateMany.mockResolvedValue({ count: 1 });
   mocks.deleteMany.mockResolvedValue({ count: 1 });
@@ -53,7 +53,7 @@ describe("deleteTransaction", () => {
     form.set("userId", "another-user");
     await expect(deleteTransaction("owned-id", state, form)).rejects.toThrow("REDIRECT:/transactions?deleted=1");
     expect(mocks.deleteMany).toHaveBeenCalledExactlyOnceWith({
-      where: { id: "owned-id", userId: "demo-user-id" },
+      where: { id: "owned-id", userId: "session-user-a" },
     });
     expect(mocks.create).not.toHaveBeenCalled();
     expect(mocks.updateMany).not.toHaveBeenCalled();
@@ -75,7 +75,7 @@ describe("deleteTransaction", () => {
 
   it.each(["", "x".repeat(192)])("rejects invalid id %j before database access", async (id) => {
     expect((await deleteTransaction(id, state, new FormData())).status).toBe("error");
-    expect(mocks.findUser).not.toHaveBeenCalled();
+    expect(mocks.requireUser).toHaveBeenCalledOnce();
     expect(mocks.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -86,9 +86,9 @@ describe("deleteTransaction", () => {
     expect(mocks.deleteMany).not.toHaveBeenCalled();
   });
 
-  it("does not delete if the demo user is missing", async () => {
-    mocks.findUser.mockResolvedValue(null);
-    expect((await deleteTransaction("owned-id", state, new FormData())).status).toBe("error");
+  it("rejects a direct unauthenticated delete before writing", async () => {
+    mocks.requireUser.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(deleteTransaction("owned-id", state, new FormData())).rejects.toThrow("REDIRECT:/login");
     expect(mocks.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -109,11 +109,10 @@ describe("deleteTransaction", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it.each(["production", "test"])("blocks demo deletes in %s before database access", async (mode) => {
+  it.each(["production", "test"])("allows authenticated deletes in %s", async mode => {
     vi.stubEnv("NODE_ENV", mode);
-    expect((await deleteTransaction("owned-id", state, new FormData())).status).toBe("error");
-    expect(mocks.findUser).not.toHaveBeenCalled();
-    expect(mocks.deleteMany).not.toHaveBeenCalled();
+    await expect(deleteTransaction("owned-id", state, new FormData())).rejects.toThrow("REDIRECT:/transactions?deleted=1");
+    expect(mocks.deleteMany).toHaveBeenCalledOnce();
   });
 });
 
@@ -127,7 +126,7 @@ describe("updateTransaction", () => {
     const state = await updateTransaction("owned-id", initialState, form);
 
     expect(mocks.updateMany).toHaveBeenCalledExactlyOnceWith({
-      where: { id: "owned-id", userId: "demo-user-id" },
+      where: { id: "owned-id", userId: "session-user-a" },
       data: {
         type: "EXPENSE", amount: 70_000, description: "Ăn sáng đã sửa",
         category: "FOOD", date: new Date("2026-11-29T00:00:00+07:00"),
@@ -176,10 +175,9 @@ describe("updateTransaction", () => {
     expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 
-  it("does not update when the demo user is missing", async () => {
-    mocks.findUser.mockResolvedValue(null);
-    const state = await updateTransaction("owned-id", initialState, makeFormData());
-    expect(state.status).toBe("error");
+  it("rejects a direct unauthenticated update before writing", async () => {
+    mocks.requireUser.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(updateTransaction("owned-id", initialState, makeFormData())).rejects.toThrow("REDIRECT:/login");
     expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 
@@ -189,7 +187,7 @@ describe("updateTransaction", () => {
     expect(state.status).toBe("error");
     expect(state.message).toBe("Không tìm thấy giao dịch để cập nhật.");
     expect(mocks.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: "unavailable-id", userId: "demo-user-id" },
+      where: { id: "unavailable-id", userId: "session-user-a" },
     }));
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
@@ -203,27 +201,42 @@ describe("updateTransaction", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it.each(["production", "test"])("blocks demo updates in %s before database access", async (mode) => {
+  it.each(["production", "test"])("allows authenticated updates in %s", async mode => {
     vi.stubEnv("NODE_ENV", mode);
-    const state = await updateTransaction("owned-id", initialState, makeFormData());
-    expect(state.status).toBe("error");
-    expect(mocks.findUser).not.toHaveBeenCalled();
-    expect(mocks.updateMany).not.toHaveBeenCalled();
+    expect((await updateTransaction("owned-id", initialState, makeFormData())).status).toBe("success");
+    expect(mocks.updateMany).toHaveBeenCalledOnce();
   });
 });
 
 afterEach(() => vi.unstubAllEnvs());
 
+describe("cross-account writes", () => {
+  it("cannot update account B's record while signed in as A", async () => {
+    mocks.updateMany.mockImplementation(async ({ where }) => ({ count: where.userId === "account-b" ? 1 : 0 }));
+    expect((await updateTransaction("record-b", initialState, makeFormData())).status).toBe("error");
+    mocks.requireUser.mockResolvedValue({ id: "account-b" });
+    expect((await updateTransaction("record-b", initialState, makeFormData())).status).toBe("success");
+    expect(mocks.updateMany.mock.calls.map(([arg]) => arg.where.userId)).toEqual(["session-user-a", "account-b"]);
+  });
+
+  it("cannot delete account B's record while signed in as A", async () => {
+    mocks.deleteMany.mockImplementation(async ({ where }) => ({ count: where.userId === "account-b" ? 1 : 0 }));
+    const state: DeleteTransactionState = { status: "idle", message: "" };
+    expect((await deleteTransaction("record-b", state, new FormData())).status).toBe("error");
+    mocks.requireUser.mockResolvedValue({ id: "account-b" });
+    await expect(deleteTransaction("record-b", state, new FormData())).rejects.toThrow("REDIRECT:/transactions?deleted=1");
+    expect(mocks.deleteMany.mock.calls.map(([arg]) => arg.where.userId)).toEqual(["session-user-a", "account-b"]);
+  });
+});
+
 describe("createTransaction", () => {
-  it("writes validated data for the server-selected demo user and refreshes both pages", async () => {
+  it("writes validated data for the authenticated session user and refreshes both pages", async () => {
     const form = makeFormData();
     form.set("userId", "someone-else");
     const state = await createTransaction(initialState, form);
-    expect(mocks.findUser).toHaveBeenCalledWith({
-      where: { email: "demo@finance-planner.example" }, select: { id: true },
-    });
+    expect(mocks.requireUser).toHaveBeenCalledOnce();
     expect(mocks.create).toHaveBeenCalledExactlyOnceWith({ data: {
-      userId: "demo-user-id", type: "EXPENSE", amount: 50_000, description: "Ăn trưa",
+      userId: "session-user-a", type: "EXPENSE", amount: 50_000, description: "Ăn trưa",
       category: "FOOD", date: new Date("2026-11-29T00:00:00+07:00"),
     } });
     expect(state.status).toBe("success");
@@ -251,19 +264,16 @@ describe("createTransaction", () => {
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
-  it("does not write if the demo user has not been seeded", async () => {
-    mocks.findUser.mockResolvedValue(null);
-    const state = await createTransaction(initialState, makeFormData());
-    expect(state.status).toBe("error");
+  it("rejects a direct unauthenticated create before writing", async () => {
+    mocks.requireUser.mockRejectedValue(new Error("REDIRECT:/login"));
+    await expect(createTransaction(initialState, makeFormData())).rejects.toThrow("REDIRECT:/login");
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
-  it.each(["production", "test"])("blocks demo writes in %s before database access", async (mode) => {
+  it.each(["production", "test"])("allows authenticated writes in %s", async mode => {
     vi.stubEnv("NODE_ENV", mode);
-    const state = await createTransaction(initialState, makeFormData());
-    expect(state.status).toBe("error");
-    expect(mocks.findUser).not.toHaveBeenCalled();
-    expect(mocks.create).not.toHaveBeenCalled();
+    expect((await createTransaction(initialState, makeFormData())).status).toBe("success");
+    expect(mocks.create).toHaveBeenCalledOnce();
   });
 
   it("keeps database error details out of the response", async () => {
