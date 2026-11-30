@@ -2,12 +2,15 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { prisma } from "../../lib/prisma";
+import { parseTransactionFilters, transactionListUrl } from "../../lib/transaction-filters";
 import {
   transactionIdSchema,
   transactionSchema,
+  type DeleteTransactionState,
   type TransactionFormState,
   type TransactionFormValues,
 } from "../../lib/transaction-validation";
@@ -25,6 +28,60 @@ function readTransactionValues(formData: FormData): TransactionFormValues {
     category: readString("category"),
     date: readString("date"),
   };
+}
+
+export async function deleteTransaction(
+  id: string,
+  _previousState: DeleteTransactionState,
+  formData: FormData,
+): Promise<DeleteTransactionState> {
+  // Temporary FP2 boundary: FP3 replaces demo access with requireUser().
+  if (process.env.NODE_ENV !== "development") {
+    return { status: "error", message: "Chức năng demo chỉ dùng trong development." };
+  }
+
+  const parsedId = transactionIdSchema.safeParse(id);
+  if (!parsedId.success) {
+    return { status: "error", message: "Giao dịch không hợp lệ." };
+  }
+
+  const readFilter = (name: string) => {
+    const value = formData.get(name);
+    return typeof value === "string" ? value : "";
+  };
+  const filters = parseTransactionFilters({
+    type: readFilter("type"), category: readFilter("category"),
+    from: readFilter("from"), to: readFilter("to"),
+  });
+  if (!filters.success) {
+    return { status: "error", message: "Bộ lọc không hợp lệ. Hãy tải lại danh sách trước khi xóa." };
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email: "demo@finance-planner.example" },
+      select: { id: true },
+    });
+    if (!user) {
+      return { status: "error", message: "Chưa có người dùng demo. Hãy chạy seed trước." };
+    }
+
+    // The database checks ownership atomically; client userId is never trusted.
+    const deleted = await prisma.transaction.deleteMany({
+      where: { id: parsedId.data, userId: user.id },
+    });
+    if (deleted.count !== 1) {
+      return { status: "error", message: "Không tìm thấy giao dịch để xóa." };
+    }
+  } catch {
+    return { status: "error", message: "Không thể xóa giao dịch lúc này. Cậu hãy thử lại sau." };
+  }
+
+  revalidatePath("/transactions");
+  revalidatePath("/dashboard");
+  revalidatePath(`/transactions/${encodeURIComponent(parsedId.data)}/edit`);
+  // redirect throws a framework control-flow exception, so keep it outside catch.
+  redirect(transactionListUrl(filters.data, true));
 }
 
 export async function createTransaction(

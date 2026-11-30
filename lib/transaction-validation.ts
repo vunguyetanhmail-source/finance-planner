@@ -7,6 +7,11 @@ export const MAX_TRANSACTION_AMOUNT = 2_147_483_647;
 
 export const transactionIdSchema = z.string().min(1).max(191);
 
+export type DeleteTransactionState = {
+  status: "idle" | "error";
+  message: string;
+};
+
 export const transactionSchema = z.object({
   type: z.enum(TransactionType, { error: "Hãy chọn loại thu nhập hoặc chi tiêu." }),
   amount: z.coerce

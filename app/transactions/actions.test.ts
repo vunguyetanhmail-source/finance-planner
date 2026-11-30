@@ -1,23 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { TransactionFormState } from "../../lib/transaction-validation";
+import type { DeleteTransactionState, TransactionFormState } from "../../lib/transaction-validation";
 
 const mocks = vi.hoisted(() => ({
   findUser: vi.fn(),
   create: vi.fn(),
   updateMany: vi.fn(),
+  deleteMany: vi.fn(),
+  redirect: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 
 vi.mock("../../lib/prisma", () => ({
   prisma: {
     user: { findUnique: mocks.findUser },
-    transaction: { create: mocks.create, updateMany: mocks.updateMany },
+    transaction: { create: mocks.create, updateMany: mocks.updateMany, deleteMany: mocks.deleteMany },
   },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
-import { createTransaction, updateTransaction } from "./actions";
+import { createTransaction, deleteTransaction, updateTransaction } from "./actions";
 
 const initialState: TransactionFormState = {
   status: "idle", message: "", fieldErrors: {}, revision: "initial",
@@ -38,6 +41,80 @@ beforeEach(() => {
   mocks.findUser.mockResolvedValue({ id: "demo-user-id" });
   mocks.create.mockResolvedValue({ id: "created-id" });
   mocks.updateMany.mockResolvedValue({ count: 1 });
+  mocks.deleteMany.mockResolvedValue({ count: 1 });
+  mocks.redirect.mockImplementation((url: string) => { throw new Error(`REDIRECT:${url}`); });
+});
+
+describe("deleteTransaction", () => {
+  const state: DeleteTransactionState = { status: "idle", message: "" };
+
+  it("deletes only the server-selected owner's record, invalidates affected pages and redirects", async () => {
+    const form = new FormData();
+    form.set("userId", "another-user");
+    await expect(deleteTransaction("owned-id", state, form)).rejects.toThrow("REDIRECT:/transactions?deleted=1");
+    expect(mocks.deleteMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: "owned-id", userId: "demo-user-id" },
+    });
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath.mock.calls).toEqual([
+      ["/transactions"], ["/dashboard"], ["/transactions/owned-id/edit"],
+    ]);
+  });
+
+  it("preserves validated filters in the local redirect and ignores a client returnTo", async () => {
+    const form = new FormData();
+    for (const [name, value] of Object.entries({
+      type: "EXPENSE", category: "FOOD", from: "2026-11-01", to: "2026-11-30",
+      returnTo: "https://untrusted.example/", userId: "another-user",
+    })) form.set(name, value);
+    await expect(deleteTransaction("owned-id", state, form)).rejects.toThrow(
+      "REDIRECT:/transactions?type=EXPENSE&category=FOOD&from=2026-11-01&to=2026-11-30&deleted=1",
+    );
+  });
+
+  it.each(["", "x".repeat(192)])("rejects invalid id %j before database access", async (id) => {
+    expect((await deleteTransaction(id, state, new FormData())).status).toBe("error");
+    expect(mocks.findUser).not.toHaveBeenCalled();
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid return filters before deleting", async () => {
+    const form = new FormData();
+    form.set("category", "NOT_A_CATEGORY");
+    expect((await deleteTransaction("owned-id", state, form)).status).toBe("error");
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("does not delete if the demo user is missing", async () => {
+    mocks.findUser.mockResolvedValue(null);
+    expect((await deleteTransaction("owned-id", state, new FormData())).status).toBe("error");
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("reports an unavailable record without revealing ownership or refreshing pages", async () => {
+    mocks.deleteMany.mockResolvedValue({ count: 0 });
+    const result = await deleteTransaction("foreign-or-missing-id", state, new FormData());
+    expect(result).toEqual({ status: "error", message: "Không tìm thấy giao dịch để xóa." });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("hides database errors without redirecting or refreshing", async () => {
+    mocks.deleteMany.mockRejectedValue(new Error("PRIVATE_DATABASE_DETAILS"));
+    const result = await deleteTransaction("owned-id", state, new FormData());
+    expect(result.status).toBe("error");
+    expect(JSON.stringify(result)).not.toContain("PRIVATE_DATABASE_DETAILS");
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it.each(["production", "test"])("blocks demo deletes in %s before database access", async (mode) => {
+    vi.stubEnv("NODE_ENV", mode);
+    expect((await deleteTransaction("owned-id", state, new FormData())).status).toBe("error");
+    expect(mocks.findUser).not.toHaveBeenCalled();
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+  });
 });
 
 describe("updateTransaction", () => {

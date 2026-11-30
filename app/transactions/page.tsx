@@ -5,7 +5,10 @@ import { connection } from "next/server";
 import { categoryLabels, typeLabels } from "../../lib/transaction-options";
 import { prisma } from "../../lib/prisma";
 import { getTransactions } from "../../lib/transactions";
+import { parseTransactionFilters, type TransactionSearchParams } from "../../lib/transaction-filters";
+import DeleteTransaction from "./delete-transaction";
 import TransactionForm from "./transaction-form";
+import TransactionFiltersForm from "./transaction-filters";
 
 const moneyFormatter = new Intl.NumberFormat("vi-VN", {
   style: "currency",
@@ -20,7 +23,9 @@ const dateFormatter = new Intl.DateTimeFormat("vi-VN", {
   year: "numeric",
 });
 
-export default async function TransactionsPage() {
+export default async function TransactionsPage({
+  searchParams,
+}: { searchParams: Promise<TransactionSearchParams> }) {
   // FP2 uses seeded data locally. FP3 will replace this with session access.
   if (process.env.NODE_ENV !== "development") {
     notFound();
@@ -28,12 +33,17 @@ export default async function TransactionsPage() {
 
   await connection();
 
+  const params = await searchParams;
+  const filters = parseTransactionFilters(params);
+
   const user = await prisma.user.findUnique({
     where: { email: "demo@finance-planner.example" },
     select: { id: true },
   });
 
-  const transactions = user ? await getTransactions(user.id) : [];
+  // Invalid URLs never silently widen the query to all transactions.
+  const transactions = user && filters.success ? await getTransactions(user.id, filters.data) : [];
+  const filtering = filters.success && Object.values(filters.data).some(Boolean);
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date());
@@ -50,19 +60,29 @@ export default async function TransactionsPage() {
           </Link>
           <h1 className="text-3xl font-bold">Danh sách giao dịch</h1>
           <p className="text-slate-600">
-            Dữ liệu demo · Toàn bộ thời gian · Ngày mới nhất trước
+            Dữ liệu demo · {filtering ? "Đang áp dụng bộ lọc" : "Danh sách giao dịch"} · Ngày mới nhất trước
           </p>
         </header>
 
         {user ? <TransactionForm defaultDate={today} /> : null}
 
+        <TransactionFiltersForm key={JSON.stringify(filters.values)} values={filters.values} errors={filters.fieldErrors} />
+
+        {params.deleted === "1" ? (
+          <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">Đã xóa giao dịch.</p>
+        ) : null}
+
         {!user ? (
           <p className="rounded-xl border border-slate-200 bg-white p-6">
             Chưa có người dùng demo. Hãy chạy seed trong development rồi tải lại trang.
           </p>
+        ) : !filters.success ? (
+          <p role="alert" className="rounded-xl border border-red-200 bg-white p-6 text-red-700">
+            Bộ lọc không hợp lệ. Hãy sửa các ô được đánh dấu hoặc chọn Xóa bộ lọc.
+          </p>
         ) : transactions.length === 0 ? (
           <p className="rounded-xl border border-slate-200 bg-white p-6">
-            Chưa có giao dịch nào.
+            {filtering ? "Không có giao dịch khớp bộ lọc." : "Chưa có giao dịch nào."}
           </p>
         ) : (
           <div
@@ -73,7 +93,7 @@ export default async function TransactionsPage() {
           >
             <table className="w-full min-w-[640px] text-left text-sm">
               <caption className="px-5 py-4 text-left font-medium">
-                Tổng cộng: {transactions.length} giao dịch
+                {filtering ? "Kết quả lọc" : "Tổng cộng"}: {transactions.length} giao dịch
               </caption>
               <thead className="border-y border-slate-200 bg-slate-100">
                 <tr>
@@ -107,13 +127,16 @@ export default async function TransactionsPage() {
                       {moneyFormatter.format(transaction.amount)}
                     </td>
                     <td className="px-5 py-4">
-                      <Link
-                        href={`/transactions/${encodeURIComponent(transaction.id)}/edit`}
-                        aria-label={`Sửa giao dịch: ${transaction.description}`}
-                        className="rounded font-medium text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
-                      >
-                        Sửa
-                      </Link>
+                      <div className="flex flex-wrap items-start gap-4">
+                        <Link
+                          href={`/transactions/${encodeURIComponent(transaction.id)}/edit`}
+                          aria-label={`Sửa giao dịch: ${transaction.description}`}
+                          className="rounded font-medium text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+                        >
+                          Sửa
+                        </Link>
+                        <DeleteTransaction id={transaction.id} description={transaction.description} filters={filters.data} />
+                      </div>
                     </td>
                   </tr>
                 ))}

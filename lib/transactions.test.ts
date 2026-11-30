@@ -1,13 +1,48 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ findFirst: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findFirst: vi.fn(), findMany: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("./prisma", () => ({ prisma: { transaction: { findFirst: mocks.findFirst } } }));
+vi.mock("./prisma", () => ({ prisma: { transaction: { findFirst: mocks.findFirst, findMany: mocks.findMany } } }));
 
-import { getTransaction } from "./transactions";
+import { getTransaction, getTransactions } from "./transactions";
 
 beforeEach(() => vi.resetAllMocks());
+
+describe("getTransactions filters and ownership", () => {
+  it("uses only the server-selected user when no filter is selected", async () => {
+    mocks.findMany.mockResolvedValue([]);
+    expect(await getTransactions("demo-user-id")).toEqual([]);
+    expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: "demo-user-id" }, orderBy: [{ date: "desc" }, { id: "desc" }],
+    }));
+  });
+
+  it("combines owner, type, category and dates inside the database query", async () => {
+    await getTransactions("demo-user-id", {
+      type: "EXPENSE", category: "FOOD", from: "2026-11-01", to: "2026-11-30",
+    });
+    expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        userId: "demo-user-id", type: "EXPENSE", category: "FOOD",
+        date: { gte: new Date("2026-11-01T00:00:00+07:00"), lt: new Date("2026-12-01T00:00:00+07:00") },
+      },
+    }));
+  });
+
+  it("strips a forged userId from the filter object", async () => {
+    const input = { type: "EXPENSE" as const, userId: "another-user" };
+    await getTransactions("demo-user-id", input);
+    expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: "demo-user-id", type: "EXPENSE" },
+    }));
+  });
+
+  it("refuses an invalid range before querying the database", async () => {
+    await expect(getTransactions("demo-user-id", { from: "2026-12-01", to: "2026-11-30" })).rejects.toThrow();
+    expect(mocks.findMany).not.toHaveBeenCalled();
+  });
+});
 
 describe("getTransaction ownership", () => {
   it("scopes the edit lookup to both the record id and server-selected user", async () => {
