@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 
@@ -52,6 +53,12 @@ export default async function DashboardPage() {
       <div className="mx-auto max-w-5xl space-y-8">
         <header className="space-y-2">
           <h1 className="text-3xl font-bold">Finance Planner</h1>
+          <Link
+            href="/transactions"
+            className="inline-block rounded font-medium text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+          >
+            Xem danh sách giao dịch
+          </Link>
           <p className="text-slate-600">
             Tổng quan tài chính · Dữ liệu demo · Toàn bộ thời gian
           </p>
