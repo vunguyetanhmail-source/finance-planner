@@ -58,7 +58,7 @@ describe("deleteTransaction", () => {
     expect(mocks.create).not.toHaveBeenCalled();
     expect(mocks.updateMany).not.toHaveBeenCalled();
     expect(mocks.revalidatePath.mock.calls).toEqual([
-      ["/transactions"], ["/dashboard"], ["/transactions/owned-id/edit"],
+      ["/transactions"], ["/dashboard"], ["/wishlist"], ["/transactions/owned-id/edit"],
     ]);
   });
 
@@ -136,7 +136,7 @@ describe("updateTransaction", () => {
     expect(state.status).toBe("success");
     expect(state.values.amount).toBe("70000");
     expect(mocks.revalidatePath.mock.calls).toEqual([
-      ["/transactions"], ["/dashboard"], ["/transactions/owned-id/edit"],
+      ["/transactions"], ["/dashboard"], ["/wishlist"], ["/transactions/owned-id/edit"],
     ]);
   });
 
@@ -242,7 +242,7 @@ describe("createTransaction", () => {
     expect(state.status).toBe("success");
     expect(state.values.amount).toBe("");
     expect(state.values.description).toBe("");
-    expect(mocks.revalidatePath.mock.calls).toEqual([["/transactions"], ["/dashboard"]]);
+    expect(mocks.revalidatePath.mock.calls).toEqual([["/transactions"], ["/dashboard"], ["/wishlist"]]);
   });
 
   it("returns field errors and preserves input without writing invalid data", async () => {

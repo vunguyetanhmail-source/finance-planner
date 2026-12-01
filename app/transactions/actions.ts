@@ -69,6 +69,7 @@ export async function deleteTransaction(
 
   revalidatePath("/transactions");
   revalidatePath("/dashboard");
+  revalidatePath("/wishlist");
   revalidatePath(`/transactions/${encodeURIComponent(parsedId.data)}/edit`);
   // redirect throws a framework control-flow exception, so keep it outside catch.
   redirect(transactionListUrl(filters.data, true));
@@ -113,6 +114,7 @@ export async function createTransaction(
 
   revalidatePath("/transactions");
   revalidatePath("/dashboard");
+  revalidatePath("/wishlist");
 
   return {
     status: "success",
@@ -180,6 +182,7 @@ export async function updateTransaction(
 
   revalidatePath("/transactions");
   revalidatePath("/dashboard");
+  revalidatePath("/wishlist");
   revalidatePath(`/transactions/${encodeURIComponent(id)}/edit`);
 
   return {

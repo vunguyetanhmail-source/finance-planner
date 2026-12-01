@@ -42,12 +42,15 @@ export default async function DashboardPage() {
         <header className="space-y-2">
           <UserMenu name={user.name} />
           <h1 className="text-3xl font-bold">Finance Planner</h1>
-          <Link
-            href="/transactions"
-            className="inline-block rounded font-medium text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
-          >
-            Xem danh sách giao dịch
-          </Link>
+          <nav aria-label="Điều hướng tài chính" className="flex flex-wrap gap-x-6 gap-y-2">
+            <Link
+              href="/transactions"
+              className="inline-block rounded font-medium text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              Xem danh sách giao dịch
+            </Link>
+            <Link href="/wishlist" className="inline-block rounded font-medium text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">Xem Wishlist</Link>
+          </nav>
           <p className="text-slate-600">
             Tổng quan tài chính · Toàn bộ thời gian
           </p>
