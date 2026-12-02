@@ -4,6 +4,8 @@ import { connection } from "next/server";
 
 import { getDashboardSummary } from "../../lib/dashboard";
 import { requireUser } from "../../lib/dal";
+import { getMonthlyExpenses } from "../../lib/monthly-expense-data";
+import MonthlyExpenseSection from "./monthly-expenses";
 
 const moneyFormatter = new Intl.NumberFormat("vi-VN", {
   style: "currency",
@@ -15,7 +17,9 @@ export default async function DashboardPage() {
   await connection();
   const user = await requireUser();
 
-  const summary = await getDashboardSummary(user.id);
+  const [summary, monthly] = await Promise.all([
+    getDashboardSummary(user.id), getMonthlyExpenses(user.id, new Date()),
+  ]);
 
   const cards = [
     {
@@ -74,6 +78,7 @@ export default async function DashboardPage() {
             </article>
           ))}
         </section>
+        <MonthlyExpenseSection data={monthly} />
       </div>
     </main>
   );
