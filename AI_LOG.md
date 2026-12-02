@@ -4,9 +4,9 @@
 **Sinh viên:** Vũ Nguyệt Ánh.  
 **Mức AI:** 3 – AI cộng tác.  
 **Ngày lập nhật ký bổ sung hồi cứu:** 30/11/2026.  
-**Cập nhật bằng chứng mới:** 02/12/2026: sinh viên đã áp dụng RTL. Đọc đủ 277 dòng Pasted text(2).txt xác nhận lint/typecheck không lỗi, 26 file/236 tests đạt (gồm 5 RTL), Generate Prisma 7.10.1 và build 13/13 trang hoàn tất, npm audit 0 vulnerabilities. Chuẩn bị commit bước kiểm thử trên baseline 60aa239.
+**Cập nhật bằng chứng mới:** 03/12/2026 (UTC+7): RTL đã commit 5ba9538. Chuẩn bị GitHub Actions CI, kiểm tra YAML và lệnh với biến giả trên bản sao: Generate Prisma, lint/typecheck và 26 file/236 tests đạt; build bị lỗi tải Google Fonts. Sinh viên xác nhận chưa tạo repo GitHub; chưa có remote hoặc lần chạy Actions thật.
 **Múi giờ:** Việt Nam, UTC+7.  
-**Phạm vi cập nhật:** các tính năng cốt lõi và báo cáo 6 tháng đã có commit; component test React Testing Library đã áp dụng và kiểm chứng local. Chỉ bổ sung test/devDependencies/nhật ký, code ứng dụng và schema không đổi. Phân biệt kết quả máy sinh viên, bản sao AI và mocks; chưa xác nhận CI hoặc production.
+**Phạm vi cập nhật:** các tính năng cốt lõi, báo cáo và RTL đã commit. Bổ sung workflow chạy khi push/pull_request và chạy thủ công: npm ci, Generate Prisma, lint, typecheck, Vitest và build. Chỉ có workflow/nhật ký thay đổi; không thêm dependency, migration hoặc deployment. Cấu hình CI đã chuẩn bị, chưa ghi nhận CI xanh trên GitHub.
 
 ## Cách lập và đọc nhật ký
 
@@ -91,6 +91,8 @@ Bước thông báo ngày 02/12 được chuẩn bị trên baseline `3b4c3bc` (
 
 | 02/12/2026 | ChatGPT | Kiểm chứng RTL trên máy sinh viên và chuẩn bị commit | Sinh viên gửi kết quả apply, lint, typecheck, Vitest, build và npm audit | AI tìm và đọc toàn bộ Pasted text(2).txt (277 dòng, has_more=false), đối chiếu file RTL trong repo gốc khớp bản đã kiểm tra; component DeleteWishlistItem vẫn khớp HEAD, không sửa code ứng dụng. Chuẩn bị nhật ký và danh sách 4 file để commit: test, package.json, package-lock.json, AI_LOG.md. | git apply --check/apply không lỗi; npm run lint và typecheck kết thúc không lỗi. Vitest 5.1.2: 26 file/236 tests đạt, bắt đầu 23:46:46, duration 7,14 giây; riêng delete-wishlist-item.test.tsx có 5 tests đạt. npm run build sinh Prisma Client 7.10.1, Next.js 16.4.6 compile/TypeScript đạt, tạo 13/13 trang và tối ưu hoàn tất. Warning lockfile thư mục cha còn nhưng build hoàn tất. npm audit báo found 0 vulnerabilities sau thêm bộ RTL. Bằng chứng đáp ứng component test bằng React Testing Library, không coi là E2E hoặc xác nhận dữ liệu Neon/trình duyệt thật/CI. Lỗi build tải font trước đó của bản sao được giữ là lịch sử, không yêu cầu chạy lại kiểm tra đã đạt. | HEAD 60aa239; bước RTL chưa commit, chưa đặt trước hash |
 
+| 02–03/12/2026 (UTC+7) | ChatGPT | Thiết lập GitHub Actions CI | Sinh viên yêu cầu tự chạy lint/typecheck/tests/build khi push hoặc mở pull request; xác nhận chưa tạo repo GitHub | AI đọc manifest, Next/Prisma/auth, trang db-check, .gitignore và kiểm tra repo: chưa có .github hoặc remote. Đối chiếu tài liệu chính thức GitHub/npm và release actions v7.0.0; tạo .github/workflows/ci.yml, pin SHA đầy đủ cho checkout/setup-node, Node 24, ubuntu-24.04, npm cache theo lockfile, permissions contents:read và persist-credentials:false. Trigger push/pull_request/workflow_dispatch; concurrency hủy run cũ cùng workflow/event/ref; timeout 20 phút. Thứ tự npm ci → db:generate → lint → typecheck → npx --no-install vitest run → build. Dùng DATABASE_URL loopback và Better Auth URL/secret giả công khai chỉ cho CI; không cần GitHub repository secrets, không chạy migration/seed, không gọi Neon hoặc deploy. | Parse YAML bằng js-yaml có sẵn, kiểm tra trigger, thứ tự, permissions, timeout, SHA actions 40 ký tự, DB loopback và không tham chiếu secrets đều đạt; đây không phải kết quả actionlint hoặc runner GitHub. Trên bản sao Windows với chính env giả của workflow: Prisma Generate 7.10.1, lint và typecheck exit 0; Vitest 26 file/236 tests đạt, bắt đầu 00:00:23 ngày 03/12. npm run build Generate đạt rồi Next dừng với 2 lỗi tải Geist/Geist Mono từ Google Fonts. Không chạy npm ci vào node_modules hiện có; cài sạch npm ci trên Linux và Actions còn chờ repo GitHub/lần run thật. Không đổi tests/source ứng dụng, không thêm dependency, không kết nối DB thật. Sinh viên đã có kết quả 236 tests/build/audit đạt ở bước RTL; không gọi đó là CI xanh. AI chỉ chuẩn bị patch trên bản sao, chưa ghi repo gốc, tạo repo/remote, push hoặc tag. | Baseline 5ba9538; workflow chưa áp dụng/commit; chưa có URL run CI |
+
 ## Mốc Git đã đối chiếu
 
 Các mốc dưới đây được đọc trực tiếp từ Git; các commit Wishlist, thông báo, biểu đồ và sửa cross-spawn được đối chiếu bổ sung ngày 02/12/2026. Hai cột thời gian dùng UTC+7; các dòng nhật ký cũ được giữ theo thời điểm ghi.
@@ -109,10 +111,11 @@ Các mốc dưới đây được đọc trực tiếp từ Git; các commit Wis
 | `99991cc` | 02/12/2026 22:33:22 | 02/12/2026 22:33:22 | Thêm biểu đồ và bảng chi tiêu theo danh mục tháng hiện tại |
 | `4a22d85` | 02/12/2026 23:13:40 | 02/12/2026 23:13:40 | Cập nhật cross-spawn để sửa lỗ hổng trên Windows |
 | `60aa239` | 02/12/2026 23:34:13 | 02/12/2026 23:34:13 | Thêm báo cáo so sánh chi tiêu 6 tháng |
+| `5ba9538` | 02/12/2026 23:53:43 | 02/12/2026 23:53:43 | Bổ sung component test RTL cho thao tác xóa Wishlist |
 
-HEAD tại lần chuẩn bị commit RTL là `60aa239` (báo cáo 6 tháng); file test và 4 devDependencies đã áp dụng, 236 tests/build/audit đạt trên máy sinh viên, bước RTL chưa commit. Các câu nêu HEAD/trạng thái cũ là lịch sử. Chưa xác nhận thêm tag, push, CI hoặc production.
+HEAD tại lần chuẩn bị CI là `5ba9538` (RTL, 4 file); báo cáo ở `60aa239`, sửa cross-spawn ở `4a22d85`. Các câu nêu HEAD/trạng thái cũ là lịch sử. Workflow chưa áp dụng/commit; chưa có GitHub repo/remote hoặc run Actions. Không tự tạo tag hoặc backdate.
 
-## Trạng thái kiểm chứng hiện tại — 02/12/2026
+## Trạng thái kiểm chứng hiện tại — 03/12/2026
 
 | Hạng mục | Bằng chứng đã có | Giới hạn / phần chưa xác nhận |
 |---|---|---|
@@ -127,9 +130,10 @@ HEAD tại lần chuẩn bị commit RTL là `60aa239` (báo cáo 6 tháng); fil
 | Tests | Máy sinh viên và bản sao AI: 26 file/236 tests đạt, gồm 5 component tests RTL; lần máy sinh viên bắt đầu 23:46:46 | RTL chạy hooks/DOM trong jsdom, chỉ mock Server Action. Không thay thế E2E, database hoặc trình duyệt thật; CI chưa xác nhận |
 | Lint, TypeScript và build mới nhất | Sau áp dụng RTL: terminal sinh viên xác nhận lint/typecheck không lỗi, Generate Prisma 7.10.1 và Next.js 16.4.6 build hoàn tất 13/13 trang | Warning lockfile thư mục cha còn nhưng build hoàn tất. Lỗi tải font ở bản sao vẫn được ghi riêng theo thời điểm xảy ra |
 | Bảo vệ biến môi trường | .env không nằm trong commit FP3; .gitignore có quy tắc .env* và ngoại lệ .env.example; nhật ký không ghi mật khẩu/token | Đã nhắc thay thông tin nhạy cảm từng xuất hiện trong ảnh; chưa có bằng chứng riêng xác nhận việc đổi hoàn tất |
-| Git | FP2 ea9fa8d/f507290; FP3 7b8ac9a; nhật ký 6b0ffa0; Wishlist 3b4c3bc; thông báo dd8fa36; biểu đồ 99991cc; sửa cross-spawn 4a22d85; báo cáo 60aa239 | Gói kiểm thử, file RTL và nhật ký lần này chưa commit; chưa xác nhận tag, push/CI/deploy |
+| Git | FP2 ea9fa8d/f507290; FP3 7b8ac9a; nhật ký 6b0ffa0; Wishlist 3b4c3bc; thông báo dd8fa36; biểu đồ 99991cc; sửa cross-spawn 4a22d85; báo cáo 60aa239; RTL 5ba9538 | Workflow CI và nhật ký này chưa commit; sinh viên xác nhận chưa tạo GitHub repo, Git chưa có remote. Chưa xác nhận tag/push/deploy |
 | Dependency audit | Sau cài 4 devDependencies RTL: terminal npm audit báo 0 vulnerabilities; cross-spawn 7.1.2 đã commit 4a22d85 | Kết quả theo cơ sở dữ liệu advisory tại thời điểm chạy; audit không thay thế đánh giá bảo mật ứng dụng |
-| Phạm vi sau FP3 | Wishlist/thông báo/biểu đồ/báo cáo đã commit. Component test RTL đã áp dụng; 5 test mới, toàn bộ 236 tests/build và audit local đạt | Bước RTL chưa commit. Responsive/bàn phím/trình đọc màn hình trong trình duyệt thật, E2E, CI và hồ sơ v1.0 còn chờ |
+| GitHub Actions CI | Workflow có đủ lint/typecheck/test/build, Generate trước kiểm tra, env giả và quyền chỉ đọc; kiểm tra YAML và 236 tests trên bản sao đạt | Chưa chạy npm ci sạch/Linux hoặc GitHub Actions; build bản sao lỗi mạng tải font. Chưa có URL run/commit CI, không ghi CI xanh |
+| Phạm vi sau FP3 | Wishlist/thông báo/biểu đồ/báo cáo/RTL đã commit; kết quả local 236 tests/build/audit đạt ở bước RTL. Workflow CI đã chuẩn bị và kiểm tra YAML/lệnh với biến giả | Chờ áp dụng/commit CI, tạo repo/remote, push và lần chạy Actions xanh. Responsive/trình đọc màn hình, GitHub re-login, E2E và hồ sơ v1.0 còn chờ |
 
 Các mục “chưa xác nhận” là giới hạn của bằng chứng hiện có, không mặc định có nghĩa tính năng đã thất bại. Commit lưu mã nguồn; Git tag, CI và triển khai là các bước riêng, chỉ ghi hoàn thành khi có kết quả thực tế.
 
@@ -145,4 +149,4 @@ Các mục sau thuộc trải nghiệm và mức hiểu của sinh viên. Nội 
 
 Sau mỗi công việc, thêm một dòng theo 7 cột: ngày thực hiện, công cụ, việc nhờ AI, prompt tóm tắt, phần đã dùng, cách kiểm chứng và commit liên quan. Ghi ngày kiểm tra thực tế; kết quả đến sau được bổ sung ở mốc sau, không đổi một lần chưa chạy thành đã đạt. Phần tự đánh giá ở trên do sinh viên tự hoàn thiện.
 
-Khi có kết quả mới, bổ sung đúng nguồn và giới hạn: hash commit RTL sau khi Git tạo thành công; CI, GitHub re-login, kiểm tra trình duyệt/điện thoại/trình đọc màn hình và production. RTL đã có kết quả 236 tests/build/audit trên máy sinh viên, không còn chờ apply hoặc các kiểm tra đó. Báo cáo đã commit 60aa239. jsdom/RTL không thay cho trình duyệt thật, E2E hoặc kiểm tra database; tự đánh giá vẫn do sinh viên tự điền. AI đọc source và kết quả terminal, chuẩn bị patch nhật ký; không ghi repo gốc/database hoặc tự commit/push/tag.
+Khi có kết quả mới, bổ sung đúng nguồn và giới hạn: commit CI, URL repo GitHub/remote, commit đã push và URL Actions run/jobs cùng kết quả từng bước npm ci/Generate/lint/typecheck/tests/build. RTL đã commit 5ba9538. Không ghi CI xanh chỉ từ kết quả local; cần kết quả trên GitHub. GitHub re-login, trình duyệt/điện thoại/trình đọc màn hình, production và tự đánh giá còn chờ. AI chuẩn bị workflow/patch và kiểm tra trên bản sao, không sửa repo gốc/database, tạo repo/remote hoặc tự push/tag.
