@@ -4,9 +4,9 @@
 **Sinh viên:** Vũ Nguyệt Ánh.  
 **Mức AI:** 3 – AI cộng tác.  
 **Ngày lập nhật ký bổ sung hồi cứu:** 30/11/2026.  
-**Cập nhật bằng chứng mới:** 02/12/2026: sinh viên cài Recharts 3.8.0 và áp dụng biểu đồ; văn bản terminal đầy đủ xác nhận lint/typecheck, 22 file/214 tests và build 13/13 trang đạt. Ảnh dashboard xác nhận số liệu tháng 12, tooltip hai danh mục và trạng thái trống của Alison. Phần biểu đồ chưa commit tại lần rà soát này.
+**Cập nhật bằng chứng mới:** 02/12/2026: Git xác nhận biểu đồ đã commit 99991cc. Sinh viên cập nhật cross-spawn 7.0.6 lên 7.1.2, npm audit báo 0 vulnerabilities; chạy lại lint/typecheck, 22 file/214 tests và build 13/13 trang đều đạt.
 **Múi giờ:** Việt Nam, UTC+7.  
-**Phạm vi cập nhật:** FP1/FP2/FP3, Wishlist CRUD và thông báo mốc đã có các commit trước. Biểu đồ chi theo danh mục tháng hiện tại và bảng số liệu đã áp dụng, có kết quả kiểm tra local; chuẩn bị commit phần biểu đồ. Phân biệt ảnh/văn bản terminal, kiểm tra source, xác nhận sinh viên và tests dùng mocks. Chưa xác nhận CI, production hoặc hoàn tất v1.0.
+**Phạm vi cập nhật:** FP1/FP2/FP3, Wishlist CRUD, thông báo mốc và biểu đồ/bảng chi tiêu tháng đã có commit. Bản sửa dependency cross-spawn và nhật ký bổ sung đang chuẩn bị commit. Phân biệt kết quả sinh viên cung cấp với kiểm tra source/Git của AI; chưa xác nhận CI, production hoặc hoàn tất v1.0.
 
 ## Cách lập và đọc nhật ký
 
@@ -81,9 +81,11 @@ Bước thông báo ngày 02/12 được chuẩn bị trên baseline `3b4c3bc` (
 
 | 02/12/2026 | ChatGPT | Kiểm chứng biểu đồ, bảng số liệu và chuẩn bị commit | Gửi ảnh terminal, văn bản đầy đủ gồm npm run build và ảnh dashboard/tooltip/tài khoản Alison | Sinh viên cài Recharts 3.8.0, áp dụng patch; AI rà source hiện tại, xác nhận 11 file code/test khớp bản đã chuẩn bị, package.json chỉ thêm Recharts. Tổng phạm vi dự kiến commit 14 file gồm code/test, package/lock và AI_LOG. | Đọc hết 283 dòng văn bản terminal: lint/typecheck không lỗi, 22 file/214 tests đạt (bắt đầu 22:12:42), Generate Prisma 7.10.1 và Next.js 16.4.6 build hoàn tất 13/13 trang. Ảnh: tổng thu toàn thời gian 270.000đ, tổng chi 139.000đ, số dư 131.000đ, 6 giao dịch; biểu đồ tháng 12 có Ăn uống 80.000đ (59,3%) và Di chuyển 55.000đ (40,7%), tổng 135.000đ; chênh 4.000đ là giao dịch tháng 11 đã loại. Hai tooltip hiện đúng tên và số tiền. Ảnh cửa sổ hẹp thấy các thẻ chuyển thành hai cột và phần đầu biểu đồ; chưa có ảnh toàn bộ bảng ở bề rộng điện thoại, không ghi kiểm thử responsive toàn diện đã đạt. Ảnh Alison: 0 giao dịch/0đ và trạng thái chưa có chi tiêu tháng này. Chưa kiểm tra trực tiếp trình đọc màn hình hoặc bàn phím. npm install báo 1 critical; chưa có chi tiết npm audit, không ghi đã xử lý. AI ban đầu bỏ sót tệp văn bản, đã nhận thiếu sót và đọc bổ sung trước khi kết luận tests/build đạt. | Baseline dd8fa36; biểu đồ chưa commit |
 
+| 02/12/2026 | ChatGPT | Xử lý npm audit và kiểm chứng sau cập nhật | Đọc báo cáo 1 critical, xác định gói bị ảnh hưởng và cập nhật tối thiểu | AI đọc package/lock, đối chiếu advisory GHSA-ghv9-86vm-4v8m của cross-spawn: lỗi command injection khi truyền đối số không tin cậy qua cmd.exe trên Windows, nhánh 7 được sửa từ 7.1.0. Hướng dẫn npm update cross-spawn; sinh viên thực hiện, không thêm dependency trực tiếp hoặc dùng audit fix --force. | Ảnh terminal xác nhận chỉ 1 package được cập nhật, npm ls cho cross-spawn 7.1.2 dùng chung qua ESLint và Prisma/@prisma/dev/foreground-child; npm audit trả 0 vulnerabilities. AI so package/lock với HEAD: package.json không đổi, chỉ entry node_modules/cross-spawn trong lockfile đổi 7.0.6 thành 7.1.2 cùng resolved/integrity. Văn bản terminal sinh viên sau cập nhật: lint/typecheck không lỗi, Vitest 22 file/214 tests đạt, bắt đầu 23:09:38, duration 4,63 giây; Generate Prisma 7.10.1 và Next.js 16.4.6 build hoàn tất 13/13 trang. Warning lockfile thư mục cha và cảnh báo allowScripts của esbuild được giữ riêng, không coi là npm audit thất bại. Kết quả audit chỉ phản ánh cơ sở dữ liệu advisory tại thời điểm chạy, không chứng minh ứng dụng tuyệt đối không có lỗ hổng. AI không trực tiếp chạy các lệnh này trên repo gốc. | Baseline 99991cc; bản sửa bảo mật chưa commit, không đặt trước hash |
+
 ## Mốc Git đã đối chiếu
 
-Các mốc dưới đây được đọc trực tiếp từ Git ở lần cập nhật 01/12/2026. Hai cột thời gian đều dùng UTC+7; timestamp của tác giả và lúc tạo commit có thể khác nhau. Các dòng nhật ký cũ chỉ nêu một thời điểm được giữ như lịch sử.
+Các mốc dưới đây được đọc trực tiếp từ Git; ba commit mới nhất được đối chiếu bổ sung ngày 02/12/2026. Hai cột thời gian đều dùng UTC+7; timestamp tác giả và lúc tạo commit có thể khác nhau. Các dòng nhật ký cũ được giữ theo thời điểm ghi.
 
 | Commit | Thời điểm tác giả (UTC+7) | Thời điểm tạo commit (UTC+7) | Nội dung |
 |---|---|---|---|
@@ -94,10 +96,13 @@ Các mốc dưới đây được đọc trực tiếp từ Git ở lần cập 
 | `f507290` | 30/11/2026 09:38:57 | 30/11/2026 09:38:57 | Thêm xóa giao dịch và lọc theo URL với validation và tests; 11 file |
 | `7b8ac9a` | 01/12/2026 00:00:28 | 01/12/2026 00:00:28 | Thêm xác thực Better Auth và phân quyền giao dịch theo session; 34 file |
 | `6b0ffa0` | 01/12/2026 00:12:34 | 01/12/2026 00:12:34 | Cập nhật nhật ký AI cho FP2 và FP3; 1 file AI_LOG.md |
+| `3b4c3bc` | 01/12/2026 10:52:34 | 01/12/2026 10:52:34 | Thêm Wishlist CRUD, phân quyền và tiến độ tiết kiệm |
+| `dd8fa36` | 02/12/2026 21:58:11 | 02/12/2026 21:58:11 | Thêm thông báo mốc Wishlist và lưu mốc đã báo |
+| `99991cc` | 02/12/2026 22:33:22 | 02/12/2026 22:33:22 | Thêm biểu đồ và bảng chi tiêu theo danh mục tháng hiện tại |
 
-HEAD ở lần chuẩn bị Wishlist này là `6b0ffa0`; commit mã nguồn FP3 là `7b8ac9a`. Mốc `1004510` trong nhật ký cũ là HEAD của lần rà soát trước, không còn là HEAD hiện tại. Lệnh `git tag --list` không trả tag nào tại lần đọc này; chưa ghi nhận tạo tag milestone. Tên bản vá và tên bước nội bộ không thay cho Git tag. Chưa xác nhận push, GitHub Actions xanh hoặc triển khai production.
+HEAD tại lần cập nhật này là `99991cc` (biểu đồ); Wishlist CRUD đã ở `3b4c3bc`, thông báo mốc ở `dd8fa36`. Các câu nêu HEAD cũ trong nhật ký là lịch sử. Bản sửa bảo mật cross-spawn và nhật ký bổ sung chưa commit. Chưa xác nhận thêm tag, push, GitHub Actions xanh hoặc production.
 
-## Trạng thái kiểm chứng hiện tại — 01/12/2026
+## Trạng thái kiểm chứng hiện tại — 02/12/2026
 
 | Hạng mục | Bằng chứng đã có | Giới hạn / phần chưa xác nhận |
 |---|---|---|
@@ -109,11 +114,12 @@ HEAD ở lần chuẩn bị Wishlist này là `6b0ffa0`; commit mã nguồn FP3 
 | Thêm giao dịch dưới tài khoản thật | Ảnh danh sách có “gửi xe”, chi 4.000đ; dashboard 0đ thu, 4.000đ chi, -4.000đ số dư, 1 giao dịch | AI không trực tiếp nhập form hoặc truy vấn Neon; chưa kiểm chứng CRUD trên bản production |
 | Tách dữ liệu theo tài khoản | Hai dashboard cho số giao dịch khác nhau; cặp ảnh cùng URL trang sửa: chủ sở hữu mở được, tài khoản khác 404 theo kịch bản đã hướng dẫn | Không coi riêng danh sách trống hay URL gõ sai trả 404 là đủ bằng chứng; request ghi/xóa trái quyền trên DB thật chưa được thử riêng |
 | API chưa xác thực | Curl không có cookie trả HTTP 401, JSON yêu cầu đăng nhập, private/no-store và không có giao dịch | Phân quyền API khi có session từng tài khoản có tests; chưa có ảnh thử HTTP có cookie trên DB thật |
-| Tests | Biểu đồ: văn bản terminal sinh viên và bản sao AI đều ghi 22 file/214 tests đạt; thêm 16 tests so với thông báo mốc | Prisma/auth dùng mocks; chart được mock trong tests bảng. HTML renderToStaticMarkup không phải React Testing Library; chưa xác nhận RTL/E2E hoặc CI xanh |
-| Lint, TypeScript và build mới nhất | Biểu đồ: văn bản terminal đầy đủ ngày 02/12 xác nhận lint/typecheck không lỗi, Generate Prisma 7.10.1 và Next.js 16.4.6 build thành công, 13/13 trang | Warning lockfile thư mục cha còn xuất hiện nhưng build hoàn tất. Kết quả bản sao từng thiếu Recharts/mạng được giữ là lịch sử, không đổi thành đã đạt |
+| Tests | Sau cập nhật cross-spawn: văn bản terminal sinh viên ghi 22 file/214 tests đạt, bắt đầu 23:09:38 | Prisma/auth dùng mocks; chart được mock trong tests bảng. HTML renderToStaticMarkup không phải React Testing Library; chưa xác nhận RTL/E2E hoặc CI xanh |
+| Lint, TypeScript và build mới nhất | Sau cập nhật cross-spawn: lint/typecheck không lỗi, Generate Prisma 7.10.1 và Next.js 16.4.6 build hoàn tất 13/13 trang trên máy sinh viên | Warning lockfile thư mục cha còn xuất hiện nhưng build hoàn tất. Không đổi các lần bản sao thất bại do thiếu dependency/mạng thành đã đạt |
 | Bảo vệ biến môi trường | .env không nằm trong commit FP3; .gitignore có quy tắc .env* và ngoại lệ .env.example; nhật ký không ghi mật khẩu/token | Đã nhắc thay thông tin nhạy cảm từng xuất hiện trong ảnh; chưa có bằng chứng riêng xác nhận việc đổi hoàn tất |
-| Git | FP2 đã có hai commit; FP3 đã commit `7b8ac9a`; ảnh status sau commit không còn file code FP3 chưa commit | AI_LOG.md đã commit riêng ở `6b0ffa0`; bản bổ sung Wishlist hiện chưa commit. Chưa xác nhận tag, push/CI/deploy |
-| Phạm vi sau FP3 | Wishlist CRUD 3b4c3bc; thông báo dd8fa36; biểu đồ/bảng tháng đã áp dụng, tests/build và ảnh local nêu trên | Biểu đồ chưa commit; cảnh báo npm critical chờ báo cáo chi tiết. Responsive điện thoại, bàn phím/trình đọc màn hình chưa kiểm chứng đầy đủ. Tính năng mở rộng, RTL/E2E, CI và hồ sơ v1.0 còn chờ |
+| Git | FP2 ea9fa8d/f507290; FP3 7b8ac9a; nhật ký 6b0ffa0; Wishlist 3b4c3bc; thông báo dd8fa36; biểu đồ 99991cc | Cập nhật cross-spawn và nhật ký này chưa commit; chưa xác nhận tag, push/CI/deploy |
+| Dependency audit | cross-spawn 7.1.2; ảnh npm audit trả 0 vulnerabilities; các kiểm tra sau cập nhật đạt | Cảnh báo esbuild allowScripts còn riêng; audit không thay thế đánh giá bảo mật ứng dụng. Bản sửa lockfile chưa commit |
+| Phạm vi sau FP3 | Wishlist, thông báo và biểu đồ/bảng tháng đã commit; có kết quả local đã ghi ở trên | Responsive điện thoại, bàn phím/trình đọc màn hình chưa kiểm chứng đầy đủ. Tính năng mở rộng, RTL/E2E, CI và hồ sơ v1.0 còn chờ |
 
 Các mục “chưa xác nhận” là giới hạn của bằng chứng hiện có, không mặc định có nghĩa tính năng đã thất bại. Commit lưu mã nguồn; Git tag, CI và triển khai là các bước riêng, chỉ ghi hoàn thành khi có kết quả thực tế.
 
@@ -129,4 +135,4 @@ Các mục sau thuộc trải nghiệm và mức hiểu của sinh viên. Nội 
 
 Sau mỗi công việc, thêm một dòng theo 7 cột: ngày thực hiện, công cụ, việc nhờ AI, prompt tóm tắt, phần đã dùng, cách kiểm chứng và commit liên quan. Ghi ngày kiểm tra thực tế; kết quả đến sau được bổ sung ở mốc sau, không đổi một lần chưa chạy thành đã đạt. Phần tự đánh giá ở trên do sinh viên tự hoàn thiện.
 
-Khi có kết quả mới, bổ sung đúng nguồn và giới hạn: hash commit biểu đồ sau khi Git tạo thành công; chi tiết và cách xử lý npm audit; responsive ở điện thoại/bàn phím/trình đọc màn hình; RTL/E2E, CI, GitHub re-login hoặc production. Thông báo đã commit dd8fa36. Phần tự đánh giá của sinh viên vẫn do sinh viên tự điền. Lần này AI chỉ kiểm tra source và chuẩn bị patch nhật ký, không chạy lại tests/build đã có kết quả đầy đủ, không ghi database/repo gốc, commit, push hoặc tag.
+Khi có kết quả mới, bổ sung đúng nguồn và giới hạn: hash commit sửa cross-spawn sau khi Git tạo thành công; responsive điện thoại/bàn phím/trình đọc màn hình; RTL/E2E, CI, GitHub re-login hoặc production. Biểu đồ đã commit 99991cc; npm audit sau cập nhật cross-spawn báo 0 vulnerabilities. Phần tự đánh giá vẫn do sinh viên tự điền. Lần này AI đọc source/Git và kết quả terminal, chuẩn bị patch nhật ký; không ghi repo gốc/database, không tự commit, push hoặc tạo tag.
