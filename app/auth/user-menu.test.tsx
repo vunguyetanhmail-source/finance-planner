@@ -8,6 +8,8 @@ vi.mock("next/headers", () => ({ headers: mocks.headers }));
 vi.mock("./sign-out-button", () => ({ default: () => null }));
 vi.mock("./link-github-button", () => ({ default: () => createElement("button", {}, "Liên kết GitHub") }));
 
+vi.mock("../wishlist/milestone-notifications", () => ({ default: () => null }));
+
 import UserMenu from "./user-menu";
 
 beforeEach(() => {

@@ -108,6 +108,7 @@ model Transaction {
 }
 
 model WishlistItem {
+  lastNotifiedMilestone Int @default(0)
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)

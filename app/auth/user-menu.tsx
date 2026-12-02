@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import MilestoneNotifications from "../wishlist/milestone-notifications";
 import { headers } from "next/headers";
 import { auth } from "../../lib/auth";
 import LinkGitHubButton from "./link-github-button";
@@ -13,6 +15,7 @@ export default async function UserMenu({ name }: { name: string }) {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <MilestoneNotifications refreshKey={randomUUID()} />
       <p className="min-w-0 break-words text-sm text-slate-600">Xin chào, <span className="font-medium text-slate-900">{name}</span></p>
       <div className="flex flex-wrap items-center gap-4">
         {githubEnabled ? (
