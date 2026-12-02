@@ -6,6 +6,8 @@ import { getDashboardSummary } from "../../lib/dashboard";
 import { requireUser } from "../../lib/dal";
 import { getMonthlyExpenses } from "../../lib/monthly-expense-data";
 import MonthlyExpenseSection from "./monthly-expenses";
+import { getExpenseHistory } from "../../lib/expense-history-data";
+import ExpenseHistorySection from "./expense-history";
 
 const moneyFormatter = new Intl.NumberFormat("vi-VN", {
   style: "currency",
@@ -17,8 +19,11 @@ export default async function DashboardPage() {
   await connection();
   const user = await requireUser();
 
-  const [summary, monthly] = await Promise.all([
-    getDashboardSummary(user.id), getMonthlyExpenses(user.id, new Date()),
+  const now = new Date();
+  const [summary, monthly, history] = await Promise.all([
+    getDashboardSummary(user.id),
+    getMonthlyExpenses(user.id, now),
+    getExpenseHistory(user.id, now),
   ]);
 
   const cards = [
@@ -79,6 +84,7 @@ export default async function DashboardPage() {
           ))}
         </section>
         <MonthlyExpenseSection data={monthly} />
+        <ExpenseHistorySection data={history} />
       </div>
     </main>
   );
